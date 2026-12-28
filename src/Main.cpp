@@ -36,7 +36,7 @@ static std::vector<Sample> generateSine(float freq, float durationSec, int sampl
 int main()
 {
     const std::string inputPath =
-        "C:/Code/CppPrograms/AudioStreamer/inputAudio/pcm/human_nature_44_f32.pcm";
+        "C:/Code/CppPrograms/AudioStreamer/inputAudio/pcm/beat_it_48_f32.pcm";
 
     const std::string outputPath =
         "C:/Code/CppPrograms/AudioStreamer/build/output.wav";
@@ -48,9 +48,9 @@ int main()
         "C:/Code/CppPrograms/AudioStreamer/build/test_output.wav";
 
     const AudioFormatInfo infoFormat = {
-        ma_format_s16,
+        ma_format_f32,
         AudioConfig::CHANNELS,
-        44100
+        48000
     };
 
 

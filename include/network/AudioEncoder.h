@@ -18,7 +18,6 @@ public:
     bool setDtx(bool enabled);             // discontinuous transmission / comfort noise
     bool setBandwidth(int bandwidth);      // OPUS_BANDWIDTH_*
     bool setLSBDepth(int depth);           // 8–24
-
     int getBandwidth() const;
     int getLookAhead() const;
 

@@ -6,9 +6,10 @@
 #include <xsimd/xsimd.hpp>
 
 using Sample = float; //Internal bit depth
-using SampleSaved = int16_t; //Saved file bit depth
-using AudioBuffer = CircularBuffer<Sample, AudioConfig::SAMPLE_SIZE>;
+using SampleSaved = int16_t; //Saved wav file bit depth
 using SimdBatch = xsimd::batch<Sample>;
+using AudioBuffer = CircularBuffer<Sample, AudioConfig::SAMPLE_SIZE>;
+
 struct AudioFormatInfo {
     ma_format format = ma_format_f32;
     ma_uint32 channels = AudioConfig::CHANNELS;

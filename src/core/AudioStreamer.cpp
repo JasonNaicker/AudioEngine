@@ -1,4 +1,5 @@
 #define MINIAUDIO_IMPLEMENTATION
+#include <array>
 #include "AudioStreamer.h"
 #include "AudioFile.h"
 #include "AudioTypes.h"
@@ -62,15 +63,27 @@ void AudioStreamer::Resume() {
 
 void AudioStreamer::audioCallback(ma_device* pDevice, void* pOutput, const void* pInput, ma_uint32 frameCount) {
     AudioStreamer* streamer = (AudioStreamer*) pDevice->pUserData;
-    if (streamer->paused) {
-        std::memset(pOutput, 0, frameCount * AudioConfig::CHANNELS * sizeof(Sample)); 
-        return;
-    }   
-    const Sample* input = (const Sample*) pInput;
-    Sample* output = (Sample*) pOutput;
 
-    alignas(32) Sample playbackAudio[AudioConfig::SAMPLE_SIZE]; //Regular playback
-    bool audioSuccess = streamer->audioBuffer.read((Sample*) playbackAudio); 
+    const size_t sampleCount = frameCount * AudioConfig::CHANNELS;
+
+    std::span<Sample> output(static_cast<Sample*>(pOutput),sampleCount);
+
+    if (streamer->paused) {
+        std::fill(output.begin(), output.end(), 0.0f);
+        return;
+    }
+
+    std::span<const Sample> input;
+    if (pInput) {
+        input = {
+            static_cast<const Sample*>(pInput),
+            sampleCount
+        };
+    }
+
+    alignas(32) std::array<Sample, AudioConfig::SAMPLE_SIZE> playbackAudio{};
+
+    if (!streamer->audioBuffer.read(playbackAudio)) {playbackAudio.fill(0.0f);}
 
     xsimd::batch<float> playbackGain(MixConfig::PLAYBACK_GAIN * MixConfig::MASTER_GAIN);
     xsimd::batch<float> micGain(MixConfig::MIC_GAIN * MixConfig::MASTER_GAIN);
@@ -78,13 +91,13 @@ void AudioStreamer::audioCallback(ma_device* pDevice, void* pOutput, const void*
     for(size_t i = 0; i + SimdBatch::size <= AudioConfig::SAMPLE_SIZE; i += SimdBatch::size) {
         _mm_prefetch((const char*) &playbackAudio[i + 4 * SimdBatch::size], _MM_HINT_T0); //Prefetch into L1 cache
         SimdBatch playbackBatch = xsimd::load_aligned(&playbackAudio[i]);
-        SimdBatch micBatch = input ? xsimd::load_unaligned(&input[i]) : SimdBatch(0.0f);
+        SimdBatch micBatch = input.data() ? xsimd::load_unaligned(input.data() + i) : SimdBatch(0.0f);
         SimdBatch sum = xsimd::fma(playbackBatch, playbackGain, micBatch * micGain);
         sum = AudioMixer::softClip(sum);
-        sum.store_unaligned(&output[i]);
+        sum.store_unaligned(output.data() + i);
     }
 
     if(streamer->audioFile.isOpen()) {
-        streamer->saveBuffer.write(output);
+        streamer->saveBuffer.write(std::span<const Sample, AudioConfig::SAMPLE_SIZE>(output.data(), AudioConfig::SAMPLE_SIZE));
     }
 }

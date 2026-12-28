@@ -3,26 +3,27 @@
 #include "AudioConfig.h"
 #include "Consumer.h"
 #include "Wav.h"
+#include <array>
 #include <chrono>
 #include <atomic>
 #include <fstream>
 #include <iostream>
 
-Consumer::Consumer(AudioBuffer& saveBuffer, AudioFile& audioFile, std::atomic<bool>& playbackEnded) : playbackEnded(playbackEnded), audioFile(audioFile), saveBuffer(saveBuffer) {};
+Consumer::Consumer(AudioBuffer& saveBuffer, AudioFile& audioFile, std::atomic<bool>& playbackEnded) : 
+playbackEnded(playbackEnded), audioFile(audioFile), saveBuffer(saveBuffer) {};
 
 void Consumer::worker() {
-    alignas(32) Sample data[AudioConfig::SAMPLE_SIZE];
-    std::span<Sample> dataToRead(data, AudioConfig::SAMPLE_SIZE);
+    alignas(32) std::array<Sample, AudioConfig::SAMPLE_SIZE> data;
 
     while (running) {
-        bool success = saveBuffer.read(dataToRead.data());
+        bool success = saveBuffer.read(data);
         if (success) {
-            audioFile.writeBatch(dataToRead.data());
+            audioFile.writeBatch(data.data());
             continue;
         } else {
             if(playbackEnded) {
-                while (saveBuffer.read(dataToRead.data())) {
-                    audioFile.writeBatch(dataToRead.data());
+                while (saveBuffer.read(data)) {
+                    audioFile.writeBatch(data.data());
                 }
                 audioFile.flush();
                 audioFile.finalWrite();

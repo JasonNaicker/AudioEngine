@@ -4,6 +4,7 @@
 #include "AudioConfig.h"
 #include "AudioMixer.h"
 
+#include <array>
 #include <fstream>
 #include <vector>
 #include <span>
@@ -18,6 +19,7 @@ class Wav {
 public:
     static constexpr int HEADER_SIZE = 36;
 
+    //Little endian format
     template<typename T>
     void writeAsBytes(std::ofstream& file, T value, int byteSize) {
         for (int i = 0; i < byteSize; ++i) {
@@ -77,8 +79,8 @@ public:
     // =====================================================
 
     void writeBatch(std::ofstream& file, const Sample* batch) {
-        alignas(32) int32_t temp[AudioConfig::SAMPLE_SIZE];
-        SampleSaved converted[AudioConfig::SAMPLE_SIZE];
+        alignas(32) std::array<int32_t, AudioConfig::SAMPLE_SIZE> temp;
+        std::array<SampleSaved, AudioConfig::SAMPLE_SIZE> converted;
 
         for (size_t i = 0; i + SimdBatch::size <= AudioConfig::SAMPLE_SIZE; i += SimdBatch::size) {
             _mm_prefetch(reinterpret_cast<const char*>(&batch[i + 4 * SimdBatch::size]), _MM_HINT_T0);
@@ -94,7 +96,7 @@ public:
         }
 
         file.write(
-            reinterpret_cast<const char*>(converted),
+            reinterpret_cast<const char*>(converted.data()),
             AudioConfig::SAMPLE_SIZE *
             sizeof(SampleSaved)
         );
