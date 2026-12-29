@@ -41,7 +41,6 @@ void Consumer::start() {
 }
 
 void Consumer::stop() {
-    audioFile.finalWrite();
     //running = false; (Won't save because it will not final write before execution immediately finishes)
     if (thread.joinable()) thread.join();
 }
