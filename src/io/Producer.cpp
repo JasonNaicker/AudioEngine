@@ -10,7 +10,9 @@
 Producer::Producer(AudioBuffer& audioBuffer, 
     std::span<const Sample> input, 
     std::atomic<bool>& producerEnded,  
-    std::atomic<bool>& paused) : producerEnded(producerEnded), audioBuffer(audioBuffer), paused(paused), input(input), sampleIndex(0){};
+    std::atomic<bool>& paused) : producerEnded(producerEnded), audioBuffer(audioBuffer), paused(paused), input(input), sampleIndex(0){
+        if (input.size() % AudioConfig::SAMPLE_SIZE != 0) {throw std::invalid_argument("Buffer size must be a multiple of 2048");}
+    };
 
 void Producer::worker() {
     if (input.empty()) {
@@ -31,8 +33,10 @@ void Producer::worker() {
             producerEnded = true;
             break;
         }
-        std::span<const Sample> dataToWrite = input.subspan(sampleIndex, AudioConfig::SAMPLE_SIZE); //Not overwriting, check for over-read
-        bool success_play = audioBuffer.write(dataToWrite.data());
+        
+        auto dataToWrite = input.subspan(sampleIndex).first<AudioConfig::SAMPLE_SIZE>(); //Not overwriting, check for over-read
+
+        bool success_play = audioBuffer.write(dataToWrite);
 
         if(success_play) {
             sampleIndex += AudioConfig::SAMPLE_SIZE;
